@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Login | Medical Storage Management</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <section id="loginView" class="login-view">
+    <form id="loginForm" class="login-panel">
+      <p class="eyebrow">Admin Login</p>
+      <h1>Medical Storage Management</h1>
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" type="text" value="admin" autocomplete="username" required />
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" value="admin123" autocomplete="current-password" required />
+      <button class="btn blue darken-3 waves-effect waves-light" type="submit">
+        <i class="material-icons left">lock_open</i>Login
+      </button>
+      <p id="loginMessage" class="form-message"></p>
+    </form>
+  </section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+</body>
+</html>

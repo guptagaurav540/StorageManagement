@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Medical Storage Management</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<div id="appView" class="app-view">
+    <header class="app-header">
+        <div class="container header-inner">
+            <div>
+                <p class="eyebrow">Healthcare Inventory</p>
+                <h1>Medical Storage Management</h1>
+            </div>
+            <button id="logoutBtn" class="btn-flat header-logout">
+                <i class="material-icons left">logout</i>Logout
+            </button>
+        </div>
+    </header>
+
+    <main class="container app-shell">
+        <section class="summary-grid" aria-label="System summary">
+            <div class="summary-tile"><span>Medicines</span><strong id="medicineCount">0</strong></div>
+            <div class="summary-tile"><span>Customers</span><strong id="customerCount">0</strong></div>
+            <div class="summary-tile warning"><span>Low stock</span><strong id="lowStockCount">0</strong></div>
+            <div class="summary-tile danger"><span>Expired</span><strong id="expiredCount">0</strong></div>
+            <div class="summary-tile"><span>Inventory value</span><strong id="inventoryValue">0.00</strong></div>
+            <div class="summary-tile"><span>Total revenue</span><strong id="totalRevenue">0.00</strong></div>
+        </section>
+
+        <nav class="module-nav" aria-label="Modules">
+            <button class="module-tab active" data-tab="medicines"><i class="material-icons">medication</i>Medicine List
+            </button>
+            <button class="module-tab" data-tab="stock"><i class="material-icons">inventory</i>Stock Monitoring</button>
+            <button class="module-tab" data-tab="customers"><i class="material-icons">person_add</i>Customers</button>
+            <button class="module-tab" data-tab="billing"><i class="material-icons">payments</i>Billing</button>
+            <button class="module-tab" data-tab="dashboard"><i class="material-icons">dashboard</i>Reports</button>
+            <button class="module-tab" data-tab="backup"><i class="material-icons">backup</i>Backup</button>
+        </nav>
+
+        <div id="statusBar" class="status-bar" role="status">Ready</div>
+
+        <section id="dashboard" class="module">
+            <div class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>Report Generation</h2>
+                        <p>Low stock, expiry, revenue, and recent billing details.</p>
+                    </div>
+                    <button id="refreshReportsBtn" class="btn blue darken-3"><i class="material-icons left">refresh</i>Refresh
+                    </button>
+                </div>
+                <div class="report-grid">
+                    <div>
+                        <h3>Low Stock Items</h3>
+                        <ul id="lowStockReport" class="data-list"></ul>
+                    </div>
+                    <div>
+                        <h3>Expiry Watch</h3>
+                        <ul id="expiryReport" class="data-list"></ul>
+                    </div>
+                    <div>
+                        <h3>Recent Bills</h3>
+                        <ul id="recentBillsReport" class="data-list"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="medicines" class="module active">
+            <div class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>All Medical Stock</h2>
+                        <p id="medicineResultLabel">Showing all medicines and medical supplies.</p>
+                    </div>
+                    <button id="refreshMedicinesBtn" class="btn-flat icon-action" title="Refresh medicines"
+                            aria-label="Refresh medicines">
+                        <i class="material-icons">refresh</i>
+                    </button>
+                </div>
+                <div class="operation-bar" aria-label="Operations">
+                    <button id="addMedicineBtn" type="button" class="btn green darken-2"><i class="material-icons left">add</i>Add
+                        New Medicine
+                    </button>
+                </div>
+                <div class="toolbar">
+                    <input id="searchInput" type="search" placeholder="Search medicine by name"/>
+                    <button id="searchBtn" class="btn blue darken-3"><i class="material-icons left">search</i>Search
+                    </button>
+                    <button id="showAllMedicinesBtn" class="btn-flat">Show all</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="medTable" class="highlight">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Batch</th>
+                            <th>Expiry</th>
+                            <th>Qty</th>
+                            <th>Supplier</th>
+                            <th>Location</th>
+                            <th>Price</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div id="medicineEmpty" class="empty-state" hidden>No medicines found.</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="stock" class="module">
+            <div class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>Stock Monitoring</h2>
+                        <p>Track low stock and medicines nearing expiry.</p>
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <button id="lowStockBtn" class="btn amber darken-3"><i class="material-icons left">priority_high</i>Low
+                        Stock
+                    </button>
+                    <input id="nearExpiryDate" type="date" class="browser-default"/>
+                    <button id="nearExpiryBtn" class="btn teal darken-2"><i class="material-icons left">event</i>Near
+                        Expiry
+                    </button>
+                </div>
+                <div class="table-wrap compact-table">
+                    <table id="stockTable" class="highlight">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Qty</th>
+                            <th>Expiry</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="customers" class="module">
+            <div class="workspace">
+                <div class="panel">
+                    <div class="section-heading">
+                        <div><h2>Customer Registration</h2>
+                            <p>Maintain customer records for billing.</p></div>
+                    </div>
+                    <div class="table-wrap compact-table">
+                        <table id="customerTable" class="highlight">
+                            <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Address</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <aside class="panel form-panel">
+                    <h2 id="customerFormTitle">Add Customer</h2>
+                    <form id="customerForm" novalidate>
+                        <input type="hidden" id="customerId"/>
+                        <label for="customerName">Name</label>
+                        <input id="customerName" type="text" required/>
+                        <label for="customerPhone">Phone</label>
+                        <input id="customerPhone" type="text"/>
+                        <label for="customerEmail">Email</label>
+                        <input id="customerEmail" type="email"/>
+                        <label for="customerAddress">Address</label>
+                        <input id="customerAddress" type="text"/>
+                        <div class="form-actions">
+                            <button type="submit" class="btn blue darken-3"><i class="material-icons left">save</i>Save
+                            </button>
+                            <button type="button" id="customerResetBtn" class="btn-flat">Reset</button>
+                        </div>
+                    </form>
+                </aside>
+            </div>
+        </section>
+
+        <section id="billing" class="module">
+            <div class="workspace">
+                <div class="panel">
+                    <div class="section-heading">
+                        <div><h2>Billing and Payment Details</h2>
+                            <p>Generate bills and reduce stock automatically.</p></div>
+                    </div>
+                    <div class="table-wrap compact-table">
+                        <table id="billTable" class="highlight">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Medicine</th>
+                                <th>Qty</th>
+                                <th>Payment</th>
+                                <th>Total</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <aside class="panel form-panel">
+                    <h2>Create Bill</h2>
+                    <form id="billForm" novalidate>
+                        <label for="billCustomer">Customer</label>
+                        <select id="billCustomer" class="browser-default"></select>
+                        <label for="billMedicine">Medicine</label>
+                        <select id="billMedicine" class="browser-default" required></select>
+                        <label for="billQuantity">Quantity</label>
+                        <input id="billQuantity" type="number" min="1" value="1"/>
+                        <label for="paymentMethod">Payment Method</label>
+                        <select id="paymentMethod" class="browser-default">
+                            <option>Cash</option>
+                            <option>Card</option>
+                            <option>UPI</option>
+                            <option>Insurance</option>
+                        </select>
+                        <label for="paymentStatus">Payment Status</label>
+                        <select id="paymentStatus" class="browser-default">
+                            <option>Paid</option>
+                            <option>Pending</option>
+                        </select>
+                        <button type="submit" class="btn blue darken-3 full-width"><i class="material-icons left">receipt_long</i>Create
+                            Bill
+                        </button>
+                    </form>
+                </aside>
+            </div>
+        </section>
+
+        <section id="backup" class="module">
+            <div class="panel backup-panel">
+                <h2>Data Backup</h2>
+                <p>Download medicine CSV backups or the complete medicines, customers, and billing dataset as JSON.</p>
+                <div class="form-actions">
+                    <button id="backupBtn" class="btn green darken-2"><i class="material-icons left">download</i>Medicine
+                        CSV
+                    </button>
+                    <button id="fullBackupBtn" class="btn blue darken-3"><i class="material-icons left">archive</i>Full
+                        JSON Backup
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="medicineModal" class="modal-overlay" hidden>
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+            <div class="modal-heading">
+                <div>
+                    <h2 id="formTitle">Add Medicine</h2>
+                    <p>Enter stock, storage, supplier, and expiry details.</p>
+                </div>
+                <button id="closeMedicineModalBtn" class="btn-flat icon-action" type="button" title="Close"
+                        aria-label="Close">
+                    <i class="material-icons">close</i>
+                </button>
+            </div>
+            <form id="medForm" class="form-panel" novalidate>
+                <input type="hidden" id="medId"/>
+                <label for="name">Medicine / Supply Name</label>
+                <input id="name" type="text" required/>
+                <label for="category">Type</label>
+                <select id="category" class="browser-default">
+                    <option>Tablet</option>
+                    <option>Injection</option>
+                    <option>Syrup</option>
+                    <option>Medical Supply</option>
+                    <option>General</option>
+                </select>
+                <label for="batchNumber">Batch Number</label>
+                <input id="batchNumber" type="text"/>
+                <label for="expiryDate">Expiry Date</label>
+                <input id="expiryDate" type="date" class="browser-default"/>
+                <div class="form-grid">
+                    <div>
+                        <label for="quantity">Quantity</label>
+                        <input id="quantity" type="number" min="0" value="0"/>
+                    </div>
+                    <div>
+                        <label for="price">Unit Price</label>
+                        <input id="price" type="number" min="0" step="0.01" value="0.00"/>
+                    </div>
+                </div>
+                <label for="supplier">Supplier</label>
+                <input id="supplier" type="text"/>
+                <label for="storageLocation">Storage Location</label>
+                <input id="storageLocation" type="text" placeholder="Rack A / Cold Storage / Cabinet 2"/>
+                <button type="button" id="resetBtn" class="btn-flat"><span class="btn-text">Clear</span></button>
+                <button id="saveMedicineBtn" type="button" class="btn blue darken-3">
+                    <i class="material-icons left">save</i><span class="btn-text">Save Medicine</span>
+                </button>
+                <div id="medicineFormMessage" class="form-message" role="status" aria-live="polite"></div>
+
+            </form>
+
+        </div>
+    </div>
+</div> <!-- end of #appView -->
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+</body>
+</html>
