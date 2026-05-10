@@ -79,8 +79,17 @@ document.addEventListener('DOMContentLoaded', () => {
       billTable: document.querySelector('#billTable tbody'),
       billForm: document.getElementById('billForm'),
       billCustomer: document.getElementById('billCustomer'),
-      billMedicine: document.getElementById('billMedicine'),
-      billQuantity: document.getElementById('billQuantity'),
+      billItems: document.getElementById('billItems'),
+      addBillItemBtn: document.getElementById('addBillItemBtn'),
+      billDetailModal: document.getElementById('billDetailModal'),
+      closeBillDetailModalBtn: document.getElementById('closeBillDetailModalBtn'),
+      billDetailTitle: document.getElementById('billDetailTitle'),
+      billDetailMeta: document.getElementById('billDetailMeta'),
+      billDetailCustomer: document.getElementById('billDetailCustomer'),
+      billDetailTotal: document.getElementById('billDetailTotal'),
+      billDetailItems: document.getElementById('billDetailItems'),
+      legacyBillMedicine: document.getElementById('billMedicine'),
+      legacyBillQuantity: document.getElementById('billQuantity'),
       paymentMethod: document.getElementById('paymentMethod'),
       paymentStatus: document.getElementById('paymentStatus'),
       lowStockReport: document.getElementById('lowStockReport'),
@@ -112,6 +121,12 @@ document.addEventListener('DOMContentLoaded', () => {
     return body.message || body.error || Object.values(body).join(', ');
   }
 
+  function replaceChildrenSafe(target, ...children) {
+    if (target) {
+      target.replaceChildren(...children);
+    }
+  }
+
   function setStatus(message, isError = false) {
     dom.statusBar.textContent = message;
     dom.statusBar.classList.toggle('error', isError);
@@ -123,6 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  ensureBillItemControls();
+  bindBillItemControls();
+  resetBillItems();
   loadAll();
 
   dom.logoutBtn.addEventListener('click', () => {
@@ -203,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderMedicines(items, label) {
-    dom.medTable.replaceChildren();
+    replaceChildrenSafe(dom.medTable);
     dom.medicineResultLabel.textContent = label;
     dom.medicineEmpty.hidden = items.length > 0;
     items.forEach((item) => {
@@ -222,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderStock(items) {
-    dom.stockTable.replaceChildren();
+    replaceChildrenSafe(dom.stockTable);
     items.forEach((item) => {
       const row = document.createElement('tr');
       appendCell(row, item.name, 'medicine-name');
@@ -235,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderCustomers(items) {
-    dom.customerTable.replaceChildren();
+    replaceChildrenSafe(dom.customerTable);
     items.forEach((customer) => {
       const row = document.createElement('tr');
       appendCell(row, customer.name);
@@ -248,9 +266,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderBills(items) {
-    dom.billTable.replaceChildren();
+    replaceChildrenSafe(dom.billTable);
     items.forEach((bill) => {
       const row = document.createElement('tr');
+      appendBillViewAction(row, bill.id);
       appendCell(row, formatDateTime(bill.billedAt));
       appendCell(row, bill.customerName || 'Walk-in Customer');
       appendCell(row, bill.medicineName || '-');
@@ -277,7 +296,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderList(target, items, mapper) {
-    target.replaceChildren();
+    if (!target) {
+      return;
+    }
+    replaceChildrenSafe(target);
     if (!items.length) {
       const empty = document.createElement('li');
       empty.textContent = 'No records found';
@@ -331,6 +353,15 @@ document.addEventListener('DOMContentLoaded', () => {
     actions.className = 'row-actions';
     actions.appendChild(actionButton(id, type, 'edit', 'edit', 'Edit', 'blue darken-2'));
     actions.appendChild(actionButton(id, type, 'delete', 'delete', 'Delete', 'red darken-2'));
+    cell.appendChild(actions);
+    row.appendChild(cell);
+  }
+
+  function appendBillViewAction(row, id) {
+    const cell = document.createElement('td');
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    actions.appendChild(actionButton(id, 'bill', 'view', 'visibility', 'View bill details', 'blue darken-2'));
     cell.appendChild(actions);
     row.appendChild(cell);
   }
@@ -478,6 +509,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.key === 'Escape' && !dom.medicineModal.hidden) {
       closeMedicineModal();
     }
+    if (event.key === 'Escape' && dom.billDetailModal && !dom.billDetailModal.hidden) {
+      closeBillDetailModal();
+    }
   });
 
   dom.resetBtn.addEventListener('click', resetMedicineForm);
@@ -587,24 +621,100 @@ document.addEventListener('DOMContentLoaded', () => {
 
   dom.customerResetBtn.addEventListener('click', resetCustomerForm);
 
+  dom.billTable.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-type="bill"][data-action="view"]');
+    if (!button) {
+      return;
+    }
+    const bill = bills.find((item) => String(item.id) === button.dataset.id);
+    if (bill) {
+      openBillDetailModal(bill);
+    }
+  });
+
+  function openBillDetailModal(bill) {
+    if (!dom.billDetailModal) {
+      setStatus(describeBillForStatus(bill));
+      return;
+    }
+
+    dom.billDetailTitle.textContent = `Bill #${bill.id || '-'}`;
+    dom.billDetailMeta.textContent = `${formatDateTime(bill.billedAt)} | ${bill.paymentMethod || '-'} / ${bill.paymentStatus || '-'}`;
+    dom.billDetailCustomer.textContent = bill.customerName || 'Walk-in Customer';
+    dom.billDetailTotal.textContent = currency.format(number(bill.totalAmount));
+    replaceChildrenSafe(dom.billDetailItems);
+    parseBillItems(bill).forEach((item) => {
+      const row = document.createElement('tr');
+      appendCell(row, item.name);
+      appendCell(row, item.quantity || '-');
+      dom.billDetailItems.appendChild(row);
+    });
+    dom.billDetailModal.hidden = false;
+  }
+
+  function closeBillDetailModal() {
+    if (dom.billDetailModal) {
+      dom.billDetailModal.hidden = true;
+    }
+  }
+
+  function parseBillItems(bill) {
+    if (Array.isArray(bill.items) && bill.items.length) {
+      return bill.items.map((item) => ({
+        name: item.medicineName || item.name || 'Medicine',
+        quantity: item.quantity
+      }));
+    }
+
+    const summary = bill.medicineName || '-';
+    return summary.split(',').map((part) => {
+      const trimmed = part.trim();
+      const match = trimmed.match(/^(.*)\s+x\s+(\d+)$/i);
+      return {
+        name: match ? match[1].trim() : trimmed,
+        quantity: match ? match[2] : bill.quantity
+      };
+    });
+  }
+
+  function describeBillForStatus(bill) {
+    const items = parseBillItems(bill).map((item) => `${item.name} x ${item.quantity || '-'}`).join(', ');
+    return `Purchased medicines: ${items}`;
+  }
+
+  if (dom.closeBillDetailModalBtn) {
+    dom.closeBillDetailModalBtn.addEventListener('click', closeBillDetailModal);
+  }
+  if (dom.billDetailModal) {
+    dom.billDetailModal.addEventListener('click', (event) => {
+      if (event.target === dom.billDetailModal) {
+        closeBillDetailModal();
+      }
+    });
+  }
+
   dom.billForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const customerId = dom.billCustomer.value ? parseInt(dom.billCustomer.value, 10) : null;
     const payload = {
       customerId,
-      medicineId: parseInt(dom.billMedicine.value, 10),
-      quantity: parseInt(dom.billQuantity.value || '1', 10),
+      items: collectBillItems(),
       paymentMethod: dom.paymentMethod.value,
       paymentStatus: dom.paymentStatus.value
     };
+    if (!payload.items.length) {
+      setStatus('Add at least one medicine to create a bill.', true);
+      return;
+    }
+    const stockError = validateBillStock(payload.items);
+    if (stockError) {
+      setStatus(stockError, true);
+      return;
+    }
     try {
-      await fetchData(API.bills, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      await createBill(payload);
       dom.billForm.reset();
-      dom.billQuantity.value = 1;
+      resetBillItems();
       await Promise.all([loadMedicines(), loadBills(), loadReports()]);
       toast('Bill created and stock updated');
     } catch (error) {
@@ -612,18 +722,147 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  async function createBill(payload) {
+    if (payload.items.length === 1) {
+      const item = payload.items[0];
+      await postBill({
+        customerId: payload.customerId,
+        medicineId: item.medicineId,
+        quantity: item.quantity,
+        paymentMethod: payload.paymentMethod,
+        paymentStatus: payload.paymentStatus
+      });
+      return;
+    }
+
+    try {
+      await postBill(payload);
+    } catch (error) {
+      if (!error.message.includes('Medicine is required')) {
+        throw error;
+      }
+      for (const item of payload.items) {
+        await postBill({
+          customerId: payload.customerId,
+          medicineId: item.medicineId,
+          quantity: item.quantity,
+          paymentMethod: payload.paymentMethod,
+          paymentStatus: payload.paymentStatus
+        });
+      }
+    }
+  }
+
+  async function postBill(payload) {
+    return fetchData(API.bills, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
   function populateCustomerSelect() {
-    dom.billCustomer.replaceChildren(option('', 'Walk-in Customer'));
+    replaceChildrenSafe(dom.billCustomer, option('', 'Walk-in Customer'));
+    if (!dom.billCustomer) {
+      return;
+    }
     customers.forEach((customer) => dom.billCustomer.appendChild(option(customer.id, customer.name)));
   }
 
   function populateMedicineSelect() {
-    dom.billMedicine.replaceChildren();
+    getBillItemsContainer()?.querySelectorAll('.bill-medicine').forEach((select) => {
+      const selected = select.value;
+      fillMedicineSelect(select);
+      if ([...select.options].some((item) => item.value === selected)) {
+        select.value = selected;
+      }
+    });
+  }
+
+  function resetBillItems() {
+    const billItems = getBillItemsContainer();
+    if (!billItems) {
+      return;
+    }
+    replaceChildrenSafe(billItems);
+    addBillItemRow();
+  }
+
+  function addBillItemRow() {
+    const billItems = getBillItemsContainer();
+    if (!billItems) {
+      setStatus('Billing form is not ready. Refresh the page and try again.', true);
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'bill-item-row';
+
+    const medicineSelect = document.createElement('select');
+    medicineSelect.className = 'browser-default bill-medicine';
+    medicineSelect.required = true;
+    fillMedicineSelect(medicineSelect);
+
+    const quantityInput = document.createElement('input');
+    quantityInput.className = 'bill-quantity';
+    quantityInput.type = 'number';
+    quantityInput.min = '1';
+    quantityInput.value = '1';
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'btn-flat icon-action bill-item-remove';
+    removeButton.title = 'Remove medicine';
+    removeButton.setAttribute('aria-label', 'Remove medicine');
+    const icon = document.createElement('i');
+    icon.className = 'material-icons';
+    icon.textContent = 'delete';
+    removeButton.appendChild(icon);
+    removeButton.addEventListener('click', () => {
+      if (billItems.children.length > 1) {
+        row.remove();
+      } else {
+        medicineSelect.value = '';
+        quantityInput.value = '1';
+      }
+    });
+
+    row.append(medicineSelect, quantityInput, removeButton);
+    billItems.appendChild(row);
+  }
+
+  function fillMedicineSelect(select) {
+    replaceChildrenSafe(select, option('', 'Select medicine'));
     medicines
       .filter((medicine) => number(medicine.quantity) > 0)
       .forEach((medicine) => {
-        dom.billMedicine.appendChild(option(medicine.id, `${medicine.name} (${medicine.quantity} in stock)`));
+        select.appendChild(option(medicine.id, `${medicine.name} (${medicine.quantity} in stock)`));
       });
+  }
+
+  function collectBillItems() {
+    const billItems = getBillItemsContainer();
+    if (!billItems) {
+      return [];
+    }
+    return [...billItems.querySelectorAll('.bill-item-row')]
+      .map((row) => ({
+        medicineId: parseInt(row.querySelector('.bill-medicine').value, 10),
+        quantity: parseInt(row.querySelector('.bill-quantity').value || '1', 10)
+      }))
+      .filter((item) => Number.isInteger(item.medicineId) && item.quantity > 0);
+  }
+
+  function validateBillStock(items) {
+    const requested = new Map();
+    items.forEach((item) => requested.set(item.medicineId, (requested.get(item.medicineId) || 0) + item.quantity));
+    for (const [medicineId, quantity] of requested.entries()) {
+      const medicine = medicines.find((item) => number(item.id) === medicineId);
+      const available = medicine ? number(medicine.quantity) : 0;
+      if (quantity > available) {
+        return `Insufficient stock for ${medicine ? medicine.name : 'selected medicine'}. Available quantity: ${available}`;
+      }
+    }
+    return '';
   }
 
   function option(value, label) {
@@ -631,6 +870,75 @@ document.addEventListener('DOMContentLoaded', () => {
     item.value = value;
     item.textContent = label;
     return item;
+  }
+
+  function ensureBillItemControls() {
+    if (!dom.billForm || dom.billItems) {
+      return;
+    }
+
+    const heading = document.createElement('div');
+    heading.className = 'bill-items-heading';
+    const label = document.createElement('span');
+    label.textContent = 'Medicines';
+
+    const addButton = document.createElement('button');
+    addButton.id = 'addBillItemBtn';
+    addButton.type = 'button';
+    addButton.className = 'btn-flat icon-action';
+    addButton.title = 'Add medicine';
+    addButton.setAttribute('aria-label', 'Add medicine');
+    const icon = document.createElement('i');
+    icon.className = 'material-icons';
+    icon.textContent = 'add';
+    addButton.appendChild(icon);
+
+    const items = document.createElement('div');
+    items.id = 'billItems';
+    items.className = 'bill-items';
+
+    heading.append(label, addButton);
+    const anchor = dom.legacyBillMedicine?.previousElementSibling || dom.paymentMethod?.previousElementSibling;
+    if (anchor) {
+      dom.billForm.insertBefore(heading, anchor);
+      dom.billForm.insertBefore(items, anchor);
+    } else {
+      dom.billForm.append(heading, items);
+    }
+
+    [dom.legacyBillMedicine, dom.legacyBillQuantity].forEach((element) => {
+      if (!element) {
+        return;
+      }
+      const oldLabel = dom.billForm.querySelector(`label[for="${element.id}"]`);
+      if (oldLabel) {
+        oldLabel.hidden = true;
+      }
+      element.hidden = true;
+    });
+
+    dom.billItems = items;
+    dom.addBillItemBtn = addButton;
+  }
+
+  function bindBillItemControls() {
+    const addButton = document.getElementById('addBillItemBtn');
+    if (addButton) {
+      dom.addBillItemBtn = addButton;
+    }
+    if (dom.billForm) {
+      dom.billForm.addEventListener('click', (event) => {
+        if (event.target.closest('#addBillItemBtn')) {
+          event.preventDefault();
+          addBillItemRow();
+        }
+      });
+    }
+  }
+
+  function getBillItemsContainer() {
+    dom.billItems = document.getElementById('billItems');
+    return dom.billItems;
   }
 
   dom.refreshReportsBtn.addEventListener('click', loadReports);

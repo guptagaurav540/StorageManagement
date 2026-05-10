@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
     <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=bill-view-1" defer></script>
 </head>
 <body>
 <div id="appView" class="app-view">
@@ -206,6 +206,7 @@
                         <table id="billTable" class="highlight">
                             <thead>
                             <tr>
+                                <th>Actions</th>
                                 <th>Date</th>
                                 <th>Customer</th>
                                 <th>Medicine</th>
@@ -223,10 +224,14 @@
                     <form id="billForm" novalidate>
                         <label for="billCustomer">Customer</label>
                         <select id="billCustomer" class="browser-default"></select>
-                        <label for="billMedicine">Medicine</label>
-                        <select id="billMedicine" class="browser-default" required></select>
-                        <label for="billQuantity">Quantity</label>
-                        <input id="billQuantity" type="number" min="1" value="1"/>
+                        <div class="bill-items-heading">
+                            <span>Medicines</span>
+                            <button id="addBillItemBtn" type="button" class="btn-flat icon-action" title="Add medicine"
+                                    aria-label="Add medicine">
+                                <i class="material-icons">add</i>
+                            </button>
+                        </div>
+                        <div id="billItems" class="bill-items"></div>
                         <label for="paymentMethod">Payment Method</label>
                         <select id="paymentMethod" class="browser-default">
                             <option>Cash</option>
@@ -313,6 +318,36 @@
 
             </form>
 
+        </div>
+    </div>
+
+    <div id="billDetailModal" class="modal-overlay" hidden>
+        <div class="modal-panel bill-detail-panel" role="dialog" aria-modal="true" aria-labelledby="billDetailTitle">
+            <div class="modal-heading">
+                <div>
+                    <h2 id="billDetailTitle">Bill Details</h2>
+                    <p id="billDetailMeta">Purchased medicines</p>
+                </div>
+                <button id="closeBillDetailModalBtn" class="btn-flat icon-action" type="button" title="Close"
+                        aria-label="Close">
+                    <i class="material-icons">close</i>
+                </button>
+            </div>
+            <div class="bill-detail-body">
+                <div class="bill-detail-summary">
+                    <span id="billDetailCustomer">Walk-in Customer</span>
+                    <strong id="billDetailTotal">0.00</strong>
+                </div>
+                <table class="highlight bill-detail-table">
+                    <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Qty</th>
+                    </tr>
+                    </thead>
+                    <tbody id="billDetailItems"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div> <!-- end of #appView -->

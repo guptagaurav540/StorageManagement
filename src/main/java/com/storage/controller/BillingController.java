@@ -1,11 +1,11 @@
 package com.storage.controller;
 
 import com.storage.model.Bill;
+import com.storage.model.BillingRequest;
 import com.storage.service.BillingService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -23,7 +23,7 @@ public class BillingController {
     }
 
     @PostMapping
-    public ResponseEntity<Bill> create(@Valid @RequestBody Bill bill) {
-        return ResponseEntity.status(201).body(service.create(bill));
+    public ResponseEntity<Bill> create(@RequestBody BillingRequest request) {
+        return ResponseEntity.status(201).body(service.create(request));
     }
 }
